@@ -1,0 +1,69 @@
+name: Collect SnakeKit photos
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, fix/snakekit-offline-image-access]
+    paths: ['.github/workflows/collect-snakekit-photos.yml', 'apps/snakekit/prepare-photos.mjs', 'apps/snakekit/photo-store.mjs']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: snakekit-photo-store-writer
+  cancel-in-progress: false
+jobs:
+  collect:
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/fix/snakekit-offline-image-access'
+    permissions:
+      contents: write
+      actions: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/checkout@v4
+        with:
+          ref: snakekit-photo-assets
+          path: photo-store-checkout
+      - name: Recover existing verified APK photos if store is empty
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          store="$GITHUB_WORKSPACE/photo-store-checkout/snakekit-photo-store"
+          if [ ! -f "$store/snapshot.json" ]; then
+            mkdir -p "$RUNNER_TEMP/snakekit-bootstrap"
+            gh run download 48214948026 --repo "$GITHUB_REPOSITORY" --name snakekit-500-OFFLINE-PHOTO-APK --dir "$RUNNER_TEMP/snakekit-bootstrap"
+            unzip -q "$RUNNER_TEMP/snakekit-bootstrap/app-debug.apk" 'assets/*' -d "$RUNNER_TEMP/snakekit-bootstrap"
+            node apps/snakekit/photo-store.mjs import "$store" "$RUNNER_TEMP/snakekit-bootstrap/assets"
+          fi
+      - name: Persist initial snapshot before collecting
+        working-directory: photo-store-checkout
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add snakekit-photo-store
+          if ! git diff --cached --quiet; then
+            git commit -m 'Preserve existing SnakeKit photo snapshot'
+            git push origin HEAD:snakekit-photo-assets
+          fi
+      - name: Collect only missing species from verified sources
+        run: |
+          set -euo pipefail
+          store="$GITHUB_WORKSPACE/photo-store-checkout/snakekit-photo-store"
+          node apps/snakekit/photo-store.mjs catalog "$store"
+          node apps/snakekit/prepare-photos.mjs "$store"
+          node apps/snakekit/photo-store.mjs import "$store" apps/snakekit/app/src/main/assets
+      - name: Save new photos without replacing existing ones
+        working-directory: photo-store-checkout
+        run: |
+          git add snakekit-photo-store
+          if ! git diff --cached --quiet; then
+            git commit -m 'Add newly verified SnakeKit photos'
+            git push origin HEAD:snakekit-photo-assets
+          fi
+          cat snakekit-photo-store/coverage.json >> "$GITHUB_STEP_SUMMARY"

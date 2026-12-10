@@ -18,6 +18,7 @@ import java.util.Collections;
 
 public final class MainActivity extends Activity {
     private static final String LOCAL_URL = "https://appassets.androidplatform.net/assets/index.html";
+    private static final String PHOTO_PREFIX = "/assets/species-photos/";
     private WebView view;
     private android.speech.tts.TextToSpeech speech;
     private boolean speechReady;
@@ -60,9 +61,26 @@ public final class MainActivity extends Activity {
                 if (LOCAL_URL.equals(request.getUrl().toString()) && "GET".equals(request.getMethod())) {
                     try {
                         return new WebResourceResponse("text/html", "UTF-8", 200, "OK",
-                            Collections.singletonMap("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'"),
+                            Collections.singletonMap("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; form-action 'none'"),
                             getAssets().open("index.html"));
                     } catch (IOException e) { return blocked(404, "Not Found"); }
+                }
+                android.net.Uri url = request.getUrl();
+                // Only packaged snake JPEGs are served; all other requests stay blocked.
+                if ("GET".equals(request.getMethod())
+                    && "https".equals(url.getScheme())
+                    && "appassets.androidplatform.net".equals(url.getEncodedAuthority())
+                    && url.getEncodedQuery() == null && url.getEncodedFragment() == null
+                    && url.getEncodedPath() != null
+                    && url.getEncodedPath().startsWith(PHOTO_PREFIX)) {
+                    String filename = url.getEncodedPath().substring(PHOTO_PREFIX.length());
+                    if (filename.matches("[a-z0-9-]+\\.jpg")) {
+                        try {
+                            return new WebResourceResponse("image/jpeg", null, 200, "OK",
+                                Collections.singletonMap("X-Content-Type-Options", "nosniff"),
+                                getAssets().open("species-photos/" + filename));
+                        } catch (IOException e) { return blocked(404, "Not Found"); }
+                    }
                 }
                 return blocked(403, "Forbidden");
             }

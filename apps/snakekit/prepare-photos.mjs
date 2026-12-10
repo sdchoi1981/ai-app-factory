@@ -1,12 +1,18 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
+import { copyFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { readStore } from './photo-store.mjs';
+const storeDir=process.argv[2];
+if(!storeDir)throw Error('Photo collection requires a persistent store directory');
+const cached=readStore(storeDir);
 const root=new URL('./',import.meta.url);
 const photos=JSON.parse(readFileSync(new URL('photos.json',root),'utf8'));
 const htmlPath=new URL('app/src/main/assets/index.html',root);
 const html=readFileSync(htmlPath,'utf8');
 const entries=JSON.parse(html.match(/const SNAKES=(\[.*?\]);\nconst GROUPS/s)[1]);
 if(entries.length!==500)throw Error('SnakeKit photo edition requires exactly 500 catalog species');
-const data={};
+const data={...cached.curated};
 const headers={'User-Agent':'SnakeKit educational offline photo build (https://github.com/sdchoi1981/ai-app-factory)'};
 async function get(url,host){
  const u=new URL(url);
@@ -16,7 +22,8 @@ async function get(url,host){
  return response;
 }
 for(const p of photos){
- if(!entries.some(s=>s.id===p.id)||data[p.id])throw Error('Unexpected photo ID');
+ if(!entries.some(s=>s.id===p.id))throw Error('Unexpected photo ID');
+ if(data[p.id])continue;
  const url=new URL('https://commons.wikimedia.org/w/api.php');
  url.search=new URLSearchParams({action:'query',format:'json',formatversion:'2',titles:'File:'+p.title,prop:'imageinfo',iiprop:'url|mime|size|sha1|timestamp|extmetadata',iilimit:'1'});
  const j=await(await get(url,'commons.wikimedia.org')).json();
@@ -33,7 +40,8 @@ for(const p of photos){
 
 const assets=new URL('app/src/main/assets/species-photos/',root);
 mkdirSync(assets,{recursive:true});
-const extra={};
+const extra={...cached.extra};
+for(const p of Object.values(extra))copyFileSync(join(storeDir,p.data),new URL(p.data,new URL('app/src/main/assets/',root)));
 const licenses={'cc0':'https://creativecommons.org/publicdomain/zero/1.0/','cc-by':'https://creativecommons.org/licenses/by/4.0/','cc-by-sa':'https://creativecommons.org/licenses/by-sa/4.0/'};
 const natHosts=['inaturalist-open-data.s3.amazonaws.com','static.inaturalist.org'];
 const commonsLicenses=new Map([['CC0','https://creativecommons.org/publicdomain/zero/1.0/'],...['2.0','2.5','3.0','4.0'].flatMap(v=>[['CC BY '+v,'https://creativecommons.org/licenses/by/'+v+'/'],['CC BY-SA '+v,'https://creativecommons.org/licenses/by-sa/'+v+'/']])]);
@@ -93,8 +101,9 @@ async function gbif(s,name){
  }
  return null;
 }
-const used=new Set();
-const queue=entries.filter(s=>!data[s.id]);
+const used=new Set(Object.values(extra).map(p=>p.source));
+const queue=entries.filter(s=>!data[s.id]&&!extra[s.id]);
+console.log('Collecting only '+queue.length+' missing species; preserving '+(Object.keys(data).length+Object.keys(extra).length)+' stored photos');
 const retry=[];
 let index=0;
 async function worker(){
@@ -124,6 +133,6 @@ if(!html.includes('const PHOTO_DATA={};')||!html.includes('const EXTRA_PHOTO_DAT
 const encode=x=>JSON.stringify(x).replaceAll('<','\u005cu003c');
 writeFileSync(htmlPath,html.replace('const PHOTO_DATA={};','const PHOTO_DATA='+encode(data)+';').replace('const EXTRA_PHOTO_DATA={};','const EXTRA_PHOTO_DATA='+encode(extra)+';'));
 console.log('PHOTO COVERAGE '+count+'/'+entries.length+'; missing '+missing.length+'; no species substitutions');
-const minimum=249;
+const minimum=Object.keys(cached.curated).length+Object.keys(cached.extra).length;
 if(count<minimum)throw Error('Photo preview below minimum '+minimum+'; actual '+count);
 console.log('Installable photo preview: '+count+'/'+entries.length+' (partial coverage explicitly reported)');

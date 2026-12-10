@@ -71,11 +71,23 @@ if(existsSync(coveragePath)){
  console.log('Verified offline photo coverage: '+coverage.photographed+'/'+coverage.total);
 }
 assert.equal(run('photoFor("not-a-species")'),null);
+const activity=readFileSync('app/src/main/java/com/factory/snakekit/MainActivity.java','utf8');
+assert.ok(activity.includes("img-src 'self' data:;"),'CSP must allow bundled image URLs');
+assert.ok(activity.includes('"/assets/species-photos/"'));
+assert.ok(activity.includes('getAssets().open("species-photos/" + filename)'));
+assert.ok(activity.includes('filename.matches("[a-z0-9-]+\\\\.jpg")'));
+assert.ok(activity.includes('"appassets.androidplatform.net".equals(url.getEncodedAuthority())'));
+assert.ok(activity.includes('return blocked(403, "Forbidden")'));
+console.log('SnakeKit offline image routing: bundled JPEG access and external blocking verified in source');
+
 
 // Check build-time photo collector syntax even in the network-free app test.
 const {spawnSync}=await import('node:child_process');
 const photoSyntax=spawnSync(process.execPath,['--check','prepare-photos.mjs'],{encoding:'utf8'});
 assert.equal(photoSyntax.status,0,photoSyntax.stderr||'photo collector syntax check failed');
+const storeTest=spawnSync(process.execPath,['photo-store.test.mjs'],{encoding:'utf8'});
+assert.equal(storeTest.status,0,storeTest.stderr||storeTest.stdout);
+console.log(storeTest.stdout.trim());
 
 assert.equal(run('Object.keys(LAB_SPECIES).length'),4);
 assert.equal(run('Object.keys(LAB_MODES).length'),6);
@@ -119,8 +131,48 @@ assert.ok(!photoWorkflow.includes('matrix.edition'));
 assert.ok(photoWorkflow.includes("SNAKEKIT_EXTENDED: 'true'"));
 assert.ok(photoWorkflow.includes('const expected=500;'));
 assert.ok(photoWorkflow.includes('snakekit-500-OFFLINE-PHOTO-APK'));
+assert.ok(photoWorkflow.includes('photo-store.mjs apply'));
+assert.ok(!photoWorkflow.includes('prepare-photos.mjs'));
+const collectorWorkflow=readFileSync('../../.github/workflows/collect-snakekit-photos.yml','utf8');
+assert.ok(collectorWorkflow.includes('prepare-photos.mjs'));
+assert.ok(collectorWorkflow.includes('git push origin HEAD:snakekit-photo-assets'));
+
 const genericWorkflow=readFileSync('../../.github/workflows/build-android.yml','utf8');
 assert.ok(genericWorkflow.includes("- name: Build, lint and verify API 36\n        if: matrix.appId != 'snakekit'"));
 assert.ok(readFileSync('app/build.gradle','utf8').includes('dependsOn(verifyStandardCatalog)'));
 assert.ok(readFileSync('../../scripts/build-app.mjs','utf8').includes("['prepare-catalog.mjs']"));
 console.log('SnakeKit distribution: extended-only photo workflow verified');
+
+assert.equal(run('campStart("invalid").place'),'forest');
+assert.equal(run('campAction(campStart(),"sleep").slept'),false);
+assert.equal(run('campAction(campStart(),"stars").stars'),false);
+assert.equal(run('campAction(campStart(),"morning").finished'),false);
+assert.equal(run('campAction(campStart(),"lamp").lamp'),true);
+assert.equal(run('campAction(campAction(campStart(),"lamp"),"lamp").lamp'),false);
+assert.ok(run('(()=>{let s=campStart("mountain");for(const a of ["bed","night","stars","sleep","morning"])s=campAction(s,a);return s.finished&&s.time==="morning"&&s.place==="mountain"&&!s.lamp&&s.view==="inside"})()'));
+assert.ok(run('(()=>{let s=campStart();for(const a of ["bed","night","stars","sleep"])s=campAction(s,a);return campAction(s,"lamp").lamp===false})()'));
+assert.ok(html.includes("['camp','뱀과 차박'"));
+assert.ok(html.includes('...makerSaved'));
+assert.ok(html.includes('id="camp" hidden'));
+console.log('SnakeKit camping: activity entry, place validation, light toggle, mission progression and sleep guard passed');
+
+assert.equal(run('campStart().view'),'inside');
+assert.equal(run('campStart("sea").place'),'sea');
+assert.equal(run('campAction(campStart(),"hatch").hatch'),false);
+assert.equal(run('campAction(campAction(campStart(),"hatch"),"hatch").hatch'),true);
+assert.equal(run('campAction(campStart(),"rain").rain'),true);
+assert.equal(run('["move","move","move"].reduce(campAction,campStart()).position'),0);
+assert.ok(run('(()=>{let s=["rain","hatch","night","stars"].reduce(campAction,campStart());return s.stars&&s.hatch&&!s.rain&&s.view==="inside"})()'));
+assert.ok(html.includes('function campRainSound()'));
+console.log('SnakeKit cozy camping: first-person view, sea, hatch, rain and movement passed');
+
+
+assert.equal(run('campVoiceKind({tail:"rattle"})'),'rattle');
+assert.equal(run('campVoiceKind({tail:"point"})'),'hiss');
+assert.equal(run('campVoiceKind(null)'),'hiss');
+assert.ok(html.includes("function stopSound(){stopCampVoice();"));
+assert.ok(html.includes("function campVoiceSound(kind)"));
+assert.ok(html.includes("target.addEventListener('click',voice)"));
+assert.ok(html.includes("voiceButton.disabled=state.slept||state.finished"));
+assert.ok(html.includes("snake.classList.add('camp-friend')"));
+console.log('SnakeKit camping voice: tail selection, touch wiring and lifecycle guards verified');
