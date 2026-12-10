@@ -32,3 +32,14 @@ assert.match(activity, /if\(!granted\)message\(getString\(R.string.pk_035\)\);\s
 console.log('First-run camera permission preserves the selected capture mode');
 
 assert.ok(baseline.includes('privacy_policy'));assert.match(activity,/menu\.getMenu\(\)\.add\(0,5,3,R\.string\.privacy_policy\)/);assert.match(activity,/case 5: showPrivacyPolicy\(\)/);assert.match(activity,/https:\/\/sdchoi1981\.github\.io\/passportkit\/privacy\.html/);assert.match(activity,/new Intent\(Intent\.ACTION_VIEW,Uri\.parse\(policyUrl\)\)/);assert.match(activity,/ActivityNotFoundException \| SecurityException/);console.log('Privacy policy menu source checks');
+
+// Store capture must be isolated from normal debug, release and ad-enabled builds.
+const qaGradle=readFileSync('app/build.gradle','utf8');
+const qaPolicy=readFileSync('app/src/main/java/com/factory/passportkit/StoreQaCapture.java','utf8');
+const qaGuide=readFileSync('app/src/main/java/com/factory/passportkit/GuideActivity.java','utf8');
+assert.match(qaGradle,/factoryStoreQa/);assert.match(qaGradle,/buildConfigField 'boolean', 'STORE_QA', 'false'/);assert.match(qaGradle,/applicationIdSuffix '\.storeqa'[\s\S]*?buildConfigField 'boolean', 'STORE_QA', 'true'/);
+assert.match(qaGradle,/Store QA must be offline and isolated from advertising variants/);assert.match(qaGradle,/if \(storeQa == 'true'\) \{[\s\S]*?withBuildType\('release'\)[\s\S]*?variantBuilder\.enable = false/);
+assert.match(qaPolicy,/BuildConfig\.DEBUG && BuildConfig\.STORE_QA[\s\S]*?"com\.factory\.passportkit\.storeqa"\.equals\(context\.getPackageName\(\)\)/);
+for(const body of [activity,qaGuide])assert.match(body,/if\(!StoreQaCapture\.allowed\(this\)\)getWindow\(\)\.addFlags\(WindowManager\.LayoutParams\.FLAG_SECURE\)/);
+assert.match(activity,/if\(StoreQaCapture\.allowed\(this\)&&getIntent\(\)\.getBooleanExtra\("store_qa_sample",false\)\)/);
+assert.match(readFileSync('app/src/storeqa/AndroidManifest.xml','utf8'),/PassportKit Store QA/);console.log('Store QA capture isolated; release and all other packages retain FLAG_SECURE');

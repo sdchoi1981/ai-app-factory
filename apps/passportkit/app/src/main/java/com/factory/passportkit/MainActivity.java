@@ -174,7 +174,7 @@ public final class MainActivity extends Activity {
   final long startedAt=android.os.SystemClock.uptimeMillis();
   final boolean holdSplash=!firstActivityCreated&&saved==null;
   firstActivityCreated=true;
-  getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+  if(!StoreQaCapture.allowed(this))getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
   File dir=new File(getCacheDir(),"capture");dir.mkdirs();
   if(saved!=null){String n=saved.getString("capture");if(n!=null&&n.matches("photo-[a-zA-Z0-9]+\\.jpg"))pendingCamera=new File(dir,n);}
   File[] stale=dir.listFiles();if(stale!=null)for(File f:stale)if(!f.equals(pendingCamera))f.delete();
@@ -331,6 +331,11 @@ public final class MainActivity extends Activity {
   setContentView(root);
   SystemInsets.apply(this,root);
   profileSelect.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){public void onNothingSelected(android.widget.AdapterView<?> p){}public void onItemSelected(android.widget.AdapterView<?> p,View v,int i,long id){profile=PhotoRules.Profile.values()[i];backgroundColor=0;confirmed.setChecked(false);updateProfile();if(source!=null)updateCrop();else updateMeasurement();}});updateProfile();updateMeasurement();
+  // QA-only, app-private synthetic fixture supplied by the screenshot runner.
+  if(StoreQaCapture.allowed(this)&&getIntent().getBooleanExtra("store_qa_sample",false)){
+   File sample=new File(getCacheDir(),"store-qa-sample.jpg");
+   if(sample.isFile())load(Uri.fromFile(sample),false);
+  }
  }
  private void holdSplashUntil(View view,long deadline){
   splashGateView=view;

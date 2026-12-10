@@ -1,8 +1,16 @@
 plugins { id 'com.android.application' }
+// Only an explicit offline QA debug build can allow screenshot capture.
+def storeQa = providers.gradleProperty('factoryStoreQa').orElse('false').get()
+if (!(storeQa in ['true','false'])) throw new GradleException('Invalid factoryStoreQa')
+if (storeQa == 'true' && (providers.gradleProperty('factoryPassportAds').orElse('false').get() != 'false' || providers.gradleProperty('factoryTestAds').orElse('false').get() != 'false')) {
+    throw new GradleException('Store QA must be offline and isolated from advertising variants')
+}
 android {
     namespace 'com.factory.passportkit'
     compileSdk 36
+    buildFeatures { buildConfig true }
     defaultConfig {
+        buildConfigField 'boolean', 'STORE_QA', 'false'
         applicationId 'com.factory.passportkit'
         minSdk 26
         targetSdk 36
@@ -65,5 +73,22 @@ if (passportAds == 'true') {
     dependencies {
         implementation 'com.google.android.gms:play-services-ads:25.4.0'
         implementation 'com.google.android.ump:user-messaging-platform:4.0.0'
+    }
+}
+
+// Never produce a release artifact with QA capture enabled.
+if (storeQa == 'true') {
+    android {
+        buildTypes {
+            debug {
+                applicationIdSuffix '.storeqa'
+                versionNameSuffix '-storeqa'
+                buildConfigField 'boolean', 'STORE_QA', 'true'
+            }
+        }
+        sourceSets.debug.manifest.srcFile 'src/storeqa/AndroidManifest.xml'
+    }
+    androidComponents.beforeVariants(androidComponents.selector().withBuildType('release')) { variantBuilder ->
+        variantBuilder.enable = false
     }
 }

@@ -10,7 +10,7 @@ import factory.ui.SystemInsets;
 @SuppressWarnings("deprecation")
 public final class GuideActivity extends Activity implements SurfaceHolder.Callback {
  private Camera camera;private SurfaceView surface;private TextView status;private Button shutter;private File target;private boolean taking;
- @Override public void onCreate(Bundle b){super.onCreate(b);getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);String name=getIntent().getStringExtra("name");if(name==null||!name.matches("photo-[a-zA-Z0-9]+\\.jpg")){finish();return;}target=new File(new File(getCacheDir(),"capture"),name);
+ @Override public void onCreate(Bundle b){super.onCreate(b);if(!StoreQaCapture.allowed(this))getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);String name=getIntent().getStringExtra("name");if(name==null||!name.matches("photo-[a-zA-Z0-9]+\\.jpg")){finish();return;}target=new File(new File(getCacheDir(),"capture"),name);
   LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);status=new TextView(this);status.setText(getString(R.string.pk_073));status.setPadding(16,16,16,16);root.addView(status);
   FrameLayout frame=new FrameLayout(this);surface=new SurfaceView(this);frame.addView(surface,new FrameLayout.LayoutParams(-1,-1));frame.addView(new Overlay(),new FrameLayout.LayoutParams(-1,-1));root.addView(frame,new LinearLayout.LayoutParams(-1,0,1));
   shutter=new Button(this);shutter.setText(getString(R.string.pk_074));shutter.setEnabled(false);shutter.setOnClickListener(v->capture());root.addView(shutter);Button back=new Button(this);back.setText(getString(R.string.pk_075));back.setOnClickListener(v->finish());root.addView(back);setContentView(root);SystemInsets.apply(this,root);surface.getHolder().addCallback(this);

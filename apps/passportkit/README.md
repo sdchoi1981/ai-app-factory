@@ -30,3 +30,7 @@ Use the persistent workflow bar to switch between Photo, Edit and Save. The edit
 ## 1.5.4 — first Play release preparation (code 11)
 
 Add a permanent localized Privacy Policy menu entry independent of consent status, opening the public policy in an external browser only on user request; fallback displays the URL. No new permissions, photo transmission, ad ID or automatic network request. Existing optional production banner profile unchanged. Owner reported developer identity verification complete on 2026-12-10; public policy finalization, signed ads AAB, real device QA, initial Play upload and applicable closed test remain pending. Registry release flags are not enabled.
+
+## Store screenshot QA (no version bump)
+
+Explicit offline debug only: `gradle -PfactoryStoreQa=true :app:assembleDebug`. Separate install ID `com.factory.passportkit.storeqa`, launcher label PassportKit Store QA, version suffix -storeqa. No ads, no network permissions added, no release variant and no signing secrets. Normal release and debug retain FLAG_SECURE in MainActivity and GuideActivity; capture permitted only when debug, explicit QA flag and exact QA package all match. Do not upload the QA APK to Play or import personal photos into this variant. Use synthetic or consented non-sensitive examples only; erase the QA installation after capture. Existing Play 1.5.4/code 11 remains unchanged. The screenshot runner uses a synthetic illustration and actual app screens, not fabricated UI. Real device and store acceptance are separate.

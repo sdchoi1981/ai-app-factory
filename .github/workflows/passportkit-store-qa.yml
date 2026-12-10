@@ -1,0 +1,128 @@
+name: PassportKit Store screenshot QA
+on:
+  pull_request:
+    paths:
+      - 'apps/passportkit/**'
+      - '.github/workflows/passportkit-store-qa.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: passportkit-store-qa-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  qa-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
+          log-accepted-android-sdk-licenses: 'false'
+      - name: Build isolated offline QA debug APK
+        working-directory: apps/passportkit
+        run: |
+          set -euo pipefail
+          gradle --no-daemon --max-workers=4 -PfactoryStoreQa=true :app:assembleDebug
+          apk=app/build/outputs/apk/debug/app-debug.apk
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          "$tools/apksigner" verify --verbose "$apk"
+          "$tools/aapt" dump badging "$apk" > qa-badging.txt
+          grep -F "package: name='com.factory.passportkit.storeqa'" qa-badging.txt
+          grep -F "application-debuggable" qa-badging.txt
+          grep -F "versionName='1.5.4-storeqa'" qa-badging.txt
+          "$tools/aapt" dump permissions "$apk" > qa-permissions.txt
+          if grep -E "android.permission.INTERNET|android.permission.ACCESS_NETWORK_STATE|com.google.android.gms.permission.AD_ID" qa-permissions.txt; then
+            echo "Unexpected network/ad permission in isolated QA" >&2
+            exit 1
+          fi
+          gradle --no-daemon -PfactoryStoreQa=true :app:tasks --all > qa-tasks.txt
+          if grep -Eq '^[[:space:]]*(bundleRelease|assembleRelease)([[:space:]]|$)' qa-tasks.txt; then
+            echo "Unexpected QA release task" >&2
+            exit 1
+          fi
+          cp "$apk" passportkit-store-qa.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PassportKit-store-QA-APK
+          path: apps/passportkit/passportkit-store-qa.apk
+          if-no-files-found: error
+          retention-days: 7
+  screenshots:
+    needs: qa-apk
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [phone, tablet-7, tablet-10]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools emulator system-images;android-35;google_apis;x86_64'
+          log-accepted-android-sdk-licenses: 'false'
+      - uses: actions/download-artifact@v4
+        with:
+          name: PassportKit-store-QA-APK
+          path: qa-apk
+      - name: Boot disposable emulator and capture real screens
+        run: |
+          set -euo pipefail
+          test -e /dev/kvm
+          sudo chmod 666 /dev/kvm
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/passportkit-avd"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/passportkit-android"
+          mkdir -p "$ANDROID_AVD_HOME" "$ANDROID_USER_HOME" "$HOME/.android/avd"
+          printf 'no\n' | avdmanager create avd --force --name passportkit-qa --path "$ANDROID_AVD_HOME/passportkit-qa.avd" --package 'system-images;android-35;google_apis;x86_64'
+          test -s "$ANDROID_AVD_HOME/passportkit-qa.avd/config.ini"
+          # Explicit locator avoids SDK/emulator version-specific default AVD paths.
+          printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-35\n' "$ANDROID_AVD_HOME/passportkit-qa.avd" > "$ANDROID_AVD_HOME/passportkit-qa.ini"
+          "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx passportkit-qa
+          "$ANDROID_HOME/emulator/emulator" -avd passportkit-qa -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 3072 > emulator.log 2>&1 &
+          emu=$!
+          trap 'kill "$emu" 2>/dev/null || true' EXIT
+          adb start-server
+          deadline=$((SECONDS+360))
+          until [[ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r" || true)" == 1 ]]; do
+            if ! kill -0 "$emu" 2>/dev/null || (( SECONDS >= deadline )); then
+              cat emulator.log
+              exit 1
+            fi
+            sleep 3
+          done
+          adb shell input keyevent 82
+          adb install qa-apk/passportkit-store-qa.apk
+          python3 -m venv "$RUNNER_TEMP/storeqa-venv"
+          "$RUNNER_TEMP/storeqa-venv/bin/pip" install --disable-pip-version-check Pillow==11.3.0
+          "$RUNNER_TEMP/storeqa-venv/bin/python" apps/passportkit/store/capture-store-qa.py --profile "${{ matrix.profile }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: PassportKit-store-screenshots-ko-${{ matrix.profile }}
+          path: store-screenshots/${{ matrix.profile }}/*.png
+          if-no-files-found: warn
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: PassportKit-store-emulator-log-${{ matrix.profile }}
+          path: emulator.log
+          if-no-files-found: ignore
+          retention-days: 7
