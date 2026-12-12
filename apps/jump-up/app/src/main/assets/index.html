@@ -234,42 +234,33 @@
 @media(max-height:520px){#select .selectArena{min-height:100px;max-height:34%}#select .heroQuote{min-height:1.3em;font-size:9px}#select .selectNote{display:none}#select .selectTop{min-height:28px}#select .selectClose{height:30px;width:34px;font-size:20px}#select .selectTitle{font-size:19px}}
 @media(prefers-reduced-motion:reduce){#select .selectPlayer[data-reacting="true"] .heroBurst{animation:none}}
 
-/* Branded startup overlay: independent of game art and network. */
-#splash{position:absolute;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(12px,3vh,24px);padding:24px 18px 36px;overflow:hidden;background:radial-gradient(ellipse at 50% 36%,#57446f 0%,#302647 40%,#211c39 78%);color:#fff4d6;text-align:center;isolation:isolate;pointer-events:auto}
-#splash:not(.hidden)~.screen{visibility:hidden}
-.splashBrand{position:absolute;top:clamp(18px,6vh,48px);font-size:11px;letter-spacing:3px;font-weight:900;color:#e4c5dc}
-.splashLogo{margin:0;line-height:.84;font-size:clamp(64px,19vw,104px);font-weight:1000;font-style:italic;letter-spacing:-5px;transform:rotate(-5deg);color:#ffda52;text-shadow:4px 4px #a34f42,-3px -3px #382346,3px -3px #382346,-3px 3px #382346,5px 8px #382346;filter:drop-shadow(0 3px 0 #fff1d1)}
-.splashLogo span{display:block;color:#ff80b7}
-.splashBoard{width:116px;height:32px;position:relative;margin:0 auto;overflow:visible}
-.splashBoard::before{content:'';position:absolute;left:52px;bottom:0;width:12px;height:16px;background:#b78c85;clip-path:polygon(50% 0,100% 100%,0 100%)}
-.splashBeam{position:absolute;left:0;bottom:13px;width:116px;height:7px;border-radius:3px;background:#ffd76b;box-shadow:0 3px #a66242;animation:splashRock 1s ease-in-out infinite alternate}
-.splashBeam::before,.splashBeam::after{content:'';position:absolute;bottom:9px;width:10px;height:10px;border-radius:50%;background:#f99cbd;box-shadow:0 0 0 2px #352545;animation:splashBall .9s ease-in-out infinite alternate}
-.splashBeam::before{left:9px}.splashBeam::after{right:9px;background:#8fdaff;animation-delay:-.9s}
-@keyframes splashRock{from{transform:rotate(-10deg)}to{transform:rotate(10deg)}}
-@keyframes splashBall{from{transform:translateY(0)}to{transform:translateY(-13px)}}
-.splashLoading{display:grid;gap:8px;width:min(70%,250px);justify-items:center}
-.splashTrack{position:relative;width:100%;height:6px;border-radius:9px;background:#100d2280;overflow:hidden}
-.splashTrack::after{content:'';position:absolute;width:42%;height:100%;border-radius:9px;background:#ffda72;animation:splashSlide 1.2s ease-in-out infinite}
-@keyframes splashSlide{from{transform:translateX(-105%)}to{transform:translateX(245%)}}
-#splashStatus{margin:0;min-height:1.5em;color:#dfd3eb;font-size:12px;font-weight:800}
-#splashRetry{font-size:15px;min-height:42px;max-width:210px}
-#splash[data-error="true"] .splashTrack,#splash[data-error="true"] .splashBoard{display:none}
-.splashFoot{position:absolute;bottom:clamp(12px,4vh,30px);font-size:10px;color:#c4b3d5;letter-spacing:1.5px}
-@media(max-height:420px){#splash{gap:8px;padding:22px 12px}.splashLogo{font-size:62px}.splashBrand,.splashFoot{position:static}.splashBoard{height:26px}}
-@media(prefers-reduced-motion:reduce){.splashBeam,.splashBeam::before,.splashBeam::after,.splashTrack::after{animation:none}.splashTrack::after{width:100%;opacity:.6}}
 
-/* Studio identity intro: preserve the complete isometric artwork. */
-#splash .studioIntro{display:none;position:absolute;inset:0;align-items:center;justify-content:center;background:#101333;padding:0;overflow:hidden;isolation:isolate}
-#splash[data-stage="studio"] .studioIntro{display:flex}
-#splash[data-stage="studio"]>:not(.studioIntro){visibility:hidden}
-.studioIntro::before{content:'';position:absolute;inset:-36px;background:url('studio-logo.webp') center/cover no-repeat;filter:blur(32px) brightness(.55);transform:scale(1.06);z-index:-1}
-.studioIntro img{display:block;width:min(100%,calc(100vh * 1.5));height:auto;max-width:1200px;max-height:100%;aspect-ratio:3/2;object-fit:contain;mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent)}
-.studioIntro[data-missing="true"]::before{display:none}
-@media(min-aspect-ratio:3/2){.studioIntro img{width:auto;height:100%;max-width:100%}}
-.studioIntro .studioFallback{display:none;font-size:clamp(22px,6vw,40px);font-weight:900;letter-spacing:2px;color:#fff}
-.studioIntro[data-missing="true"] img{display:none}
-.studioIntro[data-missing="true"] .studioFallback{display:block}
-</style></head><body><main id="app"><section id="splash" data-stage="studio" aria-label="점프업 시작 화면" aria-busy="true"><div class="studioIntro"><img src="studio-logo.webp" alt="1981 GAME STUDIO" onerror="this.parentElement.dataset.missing='true'"><span class="studioFallback" aria-hidden="true">1981 GAME STUDIO</span></div><h1 class="splashLogo">JUMP<span>UP!</span></h1><div class="splashBoard" aria-hidden="true"><div class="splashBeam"></div></div><div class="splashLoading"><div class="splashTrack" aria-hidden="true"></div><p id="splashStatus" role="status">게임 그래픽 불러오는 중…</p></div><button id="splashRetry" class="btn hidden">다시 시도</button></section><div id="homeBackdrop" aria-hidden="true"><div class="homePoster"></div></div><canvas id="scene" class="hidden" aria-label="널뛰기 게임 장면"></canvas>
+/* Dedicated game-only loading screen. Art, title and loading state are independent. */
+#splash{position:absolute;inset:0;z-index:100;display:grid;grid-template-rows:minmax(0,1fr) auto;align-items:center;justify-items:center;overflow:hidden;background:#111f49;color:#fff;text-align:center;isolation:isolate;pointer-events:auto}
+#splash:not(.hidden)~.screen{visibility:hidden}
+.splashArtwork{position:absolute;inset:0;z-index:-1;display:block;overflow:hidden;background:#126de3}
+.splashArtwork img{display:block;width:100%;height:100%;object-fit:cover;object-position:center}
+.splashArtwork::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#06295e18 0%,transparent 38%,transparent 75%,#101935d9 100%);pointer-events:none}
+.splashHeading{align-self:start;justify-self:center;margin:clamp(20px,5vh,54px) 12px 0;line-height:.96;font-size:clamp(42px,13vw,100px);letter-spacing:-.07em;font-weight:1000;font-style:italic;white-space:nowrap;transform:rotate(-5deg);color:#ffd746;-webkit-text-stroke:2px #25204a;paint-order:stroke fill;text-shadow:2px 3px #bd522c,4px 5px #29204e,-2px -2px #29204e,2px -2px #29204e,-2px 2px #29204e;filter:drop-shadow(0 3px #fff3cd)}
+.splashHeading span{color:#dcf5ff}
+.splashLoading{display:grid;justify-items:center;gap:8px;width:min(78%,320px);margin:0 16px max(24px,env(safe-area-inset-bottom));padding:12px 0;z-index:1}
+.splashTrack{position:relative;width:100%;height:13px;border:2px solid #ffead0;border-radius:12px;background:#1f214cd9;overflow:hidden;box-shadow:0 0 0 2px #34244e,0 3px 8px #0c173b88}
+.splashTrack::after{content:'';position:absolute;top:0;left:0;width:40%;height:100%;border-radius:8px;background:linear-gradient(180deg,#fff5b0,#ffc83e 55%,#f59b19);animation:splashSlide 1s ease-in-out infinite}
+@keyframes splashSlide{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
+#splashStatus{margin:0;min-height:1.5em;font-size:13px;font-weight:900;letter-spacing:1.5px;text-shadow:1px 2px #121a39}
+#splashRetry{font-size:15px;min-height:42px;max-width:210px}
+#splash[data-error="true"] .splashTrack{display:none}
+@media(min-aspect-ratio:4/5){
+ #splash{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;background:radial-gradient(ellipse at 70% 32%,#347dc6,#182a58 55%,#111f49 100%)}
+ .splashArtwork{position:relative;grid-column:1;grid-row:1/-1;z-index:0;width:100%;height:100%;background:transparent}
+ .splashArtwork img{object-fit:contain;padding:12px}
+ .splashArtwork::after{display:none}
+ .splashHeading{grid-column:2;grid-row:1;align-self:end;margin:0 8px clamp(14px,4vh,36px);font-size:clamp(30px,7vw,90px)}
+ .splashLoading{grid-column:2;grid-row:2;align-self:start;width:85%;margin-bottom:clamp(24px,15vh,100px)}
+}
+@media(max-height:420px){.splashLoading{margin-bottom:12px;padding:4px 0;gap:5px}.splashHeading{font-size:clamp(28px,7vw,60px)}}
+@media(prefers-reduced-motion:reduce){.splashTrack::after{animation:none;width:100%;opacity:.65}}
+</style></head><body><main id="app"><section id="splash" aria-label="점프업 시작 화면" aria-busy="true"><div class="splashArtwork" aria-hidden="true"><img src="jump-up-splash.webp" alt="" decoding="async"></div><h1 class="splashHeading">JUMP <span>UP!</span></h1><div class="splashLoading"><p id="splashStatus" role="status">LOADING…</p><div class="splashTrack" aria-hidden="true"></div><button id="splashRetry" class="btn hidden">다시 시도</button></div></section><div id="homeBackdrop" aria-hidden="true"><div class="homePoster"></div></div><canvas id="scene" class="hidden" aria-label="널뛰기 게임 장면"></canvas>
 <section class="screen" id="home">
  <div class="top"><button id="coins" class="chip coinShop" aria-label="코인 상점" disabled>코인 0</button><div class="homeUtilities"><button id="helpBtn" class="btn secondary tiny" aria-label="게임 방법">?</button><button id="settingsBtn" class="btn secondary tiny" aria-label="설정">⚙</button></div></div>
  <div id="homeStage"><div class="homeBrand"><h1 class="logo">JUMP<span>UP!</span></h1></div></div>

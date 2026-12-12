@@ -218,25 +218,23 @@ function stepPlay(dt){if(state==='play'){gate=stepGate(gate,dt);if(gate.started)
 function tick(t){const dt=last?clamp((t-last)/1000,0,.05):0;last=Math.max(last,t);if(state==='home')clock+=dt*1000;stepPlay(dt);syncAudio();audio.pump();if(state==='select')drawSelection(t);else if(state==='modal'&&shopOpen)drawShopPreview(t);else draw();requestAnimationFrame(tick)}home();$('splashRetry').onclick=bootSplash;bootSplash();requestAnimationFrame(tick);
 function bootSplash(){
  const splash=$('splash'),retry=$('splashRetry'),started=performance.now();
- let finished=false,timeout=null,introTimer=null;
- splash.classList.remove('hidden');splash.dataset.stage='studio';splash.dataset.error='false';splash.setAttribute('aria-busy','true');
- retry.classList.add('hidden');$('splashStatus').textContent='게임 그래픽 불러오는 중…';
+ let finished=false,timeout=null;
+ splash.classList.remove('hidden');splash.dataset.error='false';splash.setAttribute('aria-busy','true');
+ retry.classList.add('hidden');$('splashStatus').textContent='LOADING…';
  for(const id of ['play','skinBtn','shopBtn','coins'])$(id).disabled=true;
  $('play').textContent='그래픽 로딩…';
  function finish(ok){
   if(finished)return;finished=true;
   if(timeout!==null&&typeof clearTimeout==='function')clearTimeout(timeout);
   const reveal=()=>{
-   if(introTimer!==null&&typeof clearTimeout==='function')clearTimeout(introTimer);
-   splash.dataset.stage='game';
    splash.setAttribute('aria-busy','false');
    if(ok){for(const id of ['play','skinBtn','shopBtn','coins'])$(id).disabled=false;$('play').textContent='GAME START!';splash.classList.add('hidden')}
    else{splash.dataset.error='true';$('splashStatus').textContent='그래픽을 불러오지 못했어요.';retry.classList.remove('hidden');$('play').textContent='그래픽 로딩 실패'}
   };
-  const delay=ok?Math.max(0,1800-(performance.now()-started)):0;
+  const delay=ok?Math.max(0,600-(performance.now()-started)):0;
   if(delay>0&&typeof setTimeout==='function')setTimeout(reveal,delay);else reveal();
  }
- if(typeof setTimeout==='function'){introTimer=setTimeout(()=>{splash.dataset.stage='game'},1200);timeout=setTimeout(()=>finish(false),12000)}else splash.dataset.stage='game';
+ if(typeof setTimeout==='function')timeout=setTimeout(()=>finish(false),12000);
  loadArt().then(finish,()=>finish(false));
 }
 

@@ -492,9 +492,11 @@ console.log('PASS distinct comedy stories for all 12 characters; boss wig and st
 
 assert.match(html,/id="splash"/);
 assert.match(html,/id="splashRetry"/);
-assert.match(html,/src="studio-logo\.webp"/);
-const studioLogo=readFileSync(new URL("./app/src/main/assets/studio-logo.webp",import.meta.url));assert.equal(studioLogo.toString("ascii",0,4),"RIFF");assert.equal(studioLogo.toString("ascii",8,12),"WEBP");
-assert.match(html,/class="splashBeam"/);
+assert.match(html,/src="jump-up-splash\.webp"/);
+assert.doesNotMatch(html,/studioIntro|studio-logo\.webp|data-stage="studio"/);
+assert.doesNotMatch(ui,/introTimer|dataset\.stage='studio'/);
+const splashArt=readFileSync(new URL("./app/src/main/assets/jump-up-splash.webp",import.meta.url));assert.equal(splashArt.toString("ascii",0,4),"RIFF");assert.equal(splashArt.toString("ascii",8,12),"WEBP");
+assert.match(html,/class="splashTrack"/);
 assert.match(read('./app/src/main/AndroidManifest.xml'),/@style\/JumpUpTheme/);
 assert.match(read('./app/src/main/res/values-v31/styles.xml'),/windowSplashScreenAnimatedIcon/);
 assert.match(read('./app/src/main/res/values/styles.xml'),/#101333/);
@@ -510,10 +512,10 @@ const splashHarness=new Function(ui.slice(ui.indexOf('function bootSplash(){'))+
 `)();
 const sh=splashHarness;
 sh.bootSplash();assert(sh.$('play').disabled);assert(!sh.$('splash').classList.contains('hidden'));
-sh.attempts[0].resolve(true);assert.equal(sh.$('splash').dataset.stage,'studio');sh.advance(1199);assert.equal(sh.$('splash').dataset.stage,'studio');sh.advance(1);assert.equal(sh.$('splash').dataset.stage,'game');sh.advance(599);assert(!sh.$('splash').classList.contains('hidden'));sh.advance(1);assert(sh.$('splash').classList.contains('hidden'));assert(!sh.$('play').disabled);
+sh.attempts[0].resolve(true);sh.advance(599);assert(!sh.$('splash').classList.contains('hidden'));sh.advance(1);assert(sh.$('splash').classList.contains('hidden'));assert(!sh.$('play').disabled);
 sh.bootSplash();sh.attempts[1].resolve(false);assert.equal(sh.$('splash').dataset.error,'true');assert(!sh.$('splashRetry').classList.contains('hidden'));
 sh.bootSplash();sh.advance(12000);assert.equal(sh.$('splash').dataset.error,'true');sh.attempts[2].resolve(true);assert(sh.$('play').disabled);
-sh.bootSplash();sh.attempts[3].resolve(true);sh.advance(1800);assert(sh.$('splash').classList.contains('hidden'));assert(!sh.$('play').disabled);
+sh.bootSplash();sh.attempts[3].resolve(true);sh.advance(600);assert(sh.$('splash').classList.contains('hidden'));assert(!sh.$('play').disabled);
 console.log('PASS: branded splash, load gating, minimum display, asset failure, timeout and retry');
 
 assert.doesNotMatch(html,/\.homePoster\{right:39%/);
@@ -521,8 +523,9 @@ assert.match(html,/@media\(min-aspect-ratio:4\/5\)/);
 assert.match(html,/#homeBackdrop::before\{[^}]*home-ensemble-v190\.png[^}]*blur/);
 assert.match(html,/\.homePoster\{[^}]*aspect-ratio:2\/3[^}]*background-size:contain/);
 assert.match(html,/#home \.homeBottom\{align-self:center;margin:0 auto/);
-assert.match(html,/\.studioIntro img\{[^}]*aspect-ratio:3\/2[^}]*object-fit:contain/);
+assert.match(html,/\.splashArtwork img\{[^}]*object-fit:cover/);
+assert.match(html,/\.splashArtwork img\{object-fit:contain/);
 assert.match(read('./app/src/main/res/values-v31/styles.xml'),/@drawable\/splash_blank/);
 assert.match(read('./app/src/main/res/drawable/splash_blank.xml'),/@android:color\/transparent/);
 assert.match(read('./app/src/main/java/com/factory/jumpup/MainActivity.java'),/0xFF101333/);
-console.log('PASS: fold and tablet centered layout rules, full studio image, and matched native startup background');
+console.log('PASS: fold and tablet layout rules, independent game art and native startup background');
